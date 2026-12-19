@@ -149,6 +149,12 @@ export default function ResultSearchClient({
     year: 'numeric',
   });
 
+  // Detect if student is in Pool (passed out) and resolve class label accordingly
+  const isPoolStudent = selectedStudent?.class?.trim().toLowerCase() === 'pool';
+  const bonafideClassLabel = isPoolStudent
+    ? formatClassLabel(selectedStudent?.prev_class)
+    : formatClassLabel(selectedStudent?.class);
+
   // Previous Class determines SST inclusion and 600 vs 500 max marks
   const examClass =
     selectedStudent?.prev_class && selectedStudent.prev_class !== 'None'
@@ -500,7 +506,7 @@ export default function ResultSearchClient({
                   <strong>DOB:</strong> {formatDisplayDate(selectedStudent.dob)}
                 </p>
                 <p>
-                  <strong>Class:</strong> {formatClassLabel(selectedStudent.class)}
+                  <strong>Class:</strong> {bonafideClassLabel}
                 </p>
                 <p>
                   <strong>Admission No:</strong> {selectedStudent.admission_number || 'N/A'}
@@ -529,19 +535,21 @@ export default function ResultSearchClient({
                   <strong className="underline decoration-dotted">
                     {selectedStudent.adress || 'Warpora'}
                   </strong>
-                  , is a bonafide student of this institution for session {' '}
-                  <strong>{currentSession}</strong>, studying in{' '}
-                  <strong>{formatClassLabel(selectedStudent.class)}</strong> and with Permanent
+                  , {isPoolStudent ? 'was' : 'is'} a bonafide student of this institution for session{' '}
+                  <strong>{currentSession}</strong>, {isPoolStudent ? 'studied' : 'studying'} in{' '}
+                  <strong>{bonafideClassLabel}</strong> and with Permanent
                   Education Number (PEN) <strong>{selectedStudent.pen}</strong>.
                 </p>
 
                 <p>
                   As per the school admission register,{' '}
-                  {selectedStudent.gender === 'Female' ? 'her' : 'his'} Date of Birth is{' '}
+                  {selectedStudent.gender === 'Female' ? 'her' : 'his'} Date of Birth{' '}
+                  {isPoolStudent ? 'was' : 'is'}{' '}
                   <strong className="underline decoration-dotted">
                     {formatDisplayDate(selectedStudent.dob)}
                   </strong>
-                  . {selectedStudent.gender === 'Female' ? 'She' : 'He'} bears a good moral
+                  . {selectedStudent.gender === 'Female' ? 'She' : 'He'}{' '}
+                  {isPoolStudent ? 'held' : 'bears'} a good moral
                   character during {selectedStudent.gender === 'Female' ? 'her' : 'his'} stay in
                   this school.
                 </p>

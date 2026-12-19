@@ -1,4 +1,4 @@
-import { sanityClient } from '@/lib/sanity';
+import { sanityReadClient } from '@/lib/sanity';
 import HeroSection from '@/components/home/HeroSection';
 import PortalModules from '@/components/home/PortalModules';
 import EnrollmentBreakdown, { type ClassStat } from '@/components/home/EnrollmentBreakdown';
@@ -23,38 +23,56 @@ async function getSchoolStats() {
     "status": coalesce(status, "active")
   }`;
 
-  const activeStudents = await sanityClient.fetch<StudentSummary[]>(
-    query,
-    {},
-    { cache: 'no-store' }
-  );
+ try {
+    const activeStudents = await sanityReadClient.fetch<StudentSummary[]>(
+      query,
+      {},
+      { cache: 'no-store' }
+    );
 
-  const totalActive = activeStudents.length;
-  const girlsCount = activeStudents.filter(
-    (s) => s.gender?.toLowerCase() === 'female'
-  ).length;
-  const boysCount = activeStudents.filter(
-    (s) => s.gender?.toLowerCase() === 'male'
-  ).length;
+    const totalActive = activeStudents.length;
+    const girlsCount = activeStudents.filter(
+      (s) => s.gender?.toLowerCase() === 'female'
+    ).length;
+    const boysCount = activeStudents.filter(
+      (s) => s.gender?.toLowerCase() === 'male'
+    ).length;
 
-  const classBreakdown: ClassStat[] = ORDERED_CLASSES.map((cls) => {
-    const count = activeStudents.filter((s) => s.class === cls).length;
+    const classBreakdown: ClassStat[] = ORDERED_CLASSES.map((cls) => {
+      const count = activeStudents.filter((s) => s.class === cls).length;
+      return {
+        key: cls,
+        label: cls === 'Pre-Primary' ? 'Pre-Primary' : `Class ${cls}`,
+        count,
+      };
+    });
+
+    const maxClassCount = Math.max(...classBreakdown.map((c) => c.count), 1);
+
     return {
+      totalActive,
+      girlsCount,
+      boysCount,
+      classBreakdown,
+      maxClassCount,
+    };
+  } catch (error) {
+    console.error('Failed to fetch dashboard student stats:', error);
+
+    const emptyBreakdown: ClassStat[] = ORDERED_CLASSES.map((cls) => ({
       key: cls,
       label: cls === 'Pre-Primary' ? 'Pre-Primary' : `Class ${cls}`,
-      count,
+      count: 0,
+    }));
+
+    return {
+      totalActive: 0,
+      girlsCount: 0,
+      boysCount: 0,
+      classBreakdown: emptyBreakdown,
+      maxClassCount: 1,
     };
-  });
-
-  const maxClassCount = Math.max(...classBreakdown.map((c) => c.count), 1);
-
-  return {
-    totalActive,
-    girlsCount,
-    boysCount,
-    classBreakdown,
-    maxClassCount,
-  };
+  }
 }
 
 export default async function HomePage() {
